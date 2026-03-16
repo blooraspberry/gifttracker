@@ -1,0 +1,54 @@
+import { supabase } from "./supabaseClient";
+
+export type Friend = {
+  id: string;
+  created_at: string;
+  name: string;
+  relationship: string | null;
+  notes: string | null;
+  likes: string | null;
+  dislikes: string | null;
+};
+
+export async function listFriends(): Promise<Friend[]> {
+  const { data, error } = await supabase
+    .from("friends")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching friends:", error);
+    throw error;
+  }
+
+  return data ?? [];
+}
+
+export async function createFriend(input: {
+  name: string;
+  relationship?: string;
+  notes?: string;
+  likes?: string;
+  dislikes?: string;
+}) {
+  const { data, error } = await supabase
+    .from("friends")
+    .insert([
+      {
+        name: input.name,
+        relationship: input.relationship || null,
+        notes: input.notes || null,
+        likes: input.likes || null,
+        dislikes: input.dislikes || null,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error creating friend:", error);
+    throw error;
+  }
+
+  return data;
+}

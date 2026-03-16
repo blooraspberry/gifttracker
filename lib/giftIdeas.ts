@@ -1,0 +1,77 @@
+import { supabase } from "./supabaseClient";
+
+export type GiftIdea = {
+  id: string;
+  created_at: string;
+  friend_id: string;
+  idea_title: string;
+  link: string | null;
+  price_range: string | null;
+  notes: string | null;
+  status: string;
+};
+
+export async function listGiftIdeasByFriendId(friendId: string): Promise<GiftIdea[]> {
+  const { data, error } = await supabase
+    .from("gift_ideas")
+    .select("*")
+    .eq("friend_id", friendId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching gift ideas:", error);
+    throw error;
+  }
+
+  return data ?? [];
+}
+
+export async function createGiftIdea(input: {
+  friend_id: string;
+  idea_title: string;
+  link?: string;
+  price_range?: string;
+  notes?: string;
+  status?: string;
+}) {
+  const { data, error } = await supabase
+    .from("gift_ideas")
+    .insert([
+      {
+        friend_id: input.friend_id,
+        idea_title: input.idea_title,
+        link: input.link || null,
+        price_range: input.price_range || null,
+        notes: input.notes || null,
+        status: input.status || "idea",
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error creating gift idea:", error);
+    throw error;
+  }
+
+  return data;
+}
+
+export async function searchGiftIdeas(query: string): Promise<GiftIdea[]> {
+    const trimmed = query.trim();
+  
+    if (!trimmed) return [];
+  
+    const { data, error } = await supabase
+      .from("gift_ideas")
+      .select("*")
+      .or(`idea_title.ilike.%${trimmed}%,price_range.ilike.%${trimmed}%,notes.ilike.%${trimmed}%,status.ilike.%${trimmed}%`)
+      .order("created_at", { ascending: false });
+  
+    if (error) {
+      console.error("Error searching gift ideas:", error);
+      throw error;
+    }
+  
+    return data ?? [];
+  }
