@@ -1,4 +1,3 @@
-````md
 # 🎁 Gift Tracker
 
 A personal gifting CRM to track friends, gift ideas, and gift history.
@@ -62,7 +61,7 @@ It lets you:
 ```bash
 git clone <your-repo-url>
 cd gift-tracker
-```
+````
 
 ### 2. Install dependencies
 
