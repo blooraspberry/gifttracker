@@ -62,7 +62,7 @@ It lets you:
 ```bash
 git clone <your-repo-url>
 cd gift-tracker
-````
+```
 
 ### 2. Install dependencies
 
