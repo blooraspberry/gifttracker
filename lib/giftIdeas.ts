@@ -9,6 +9,9 @@ export type GiftIdea = {
   price_range: string | null;
   notes: string | null;
   status: string;
+  date_purchased: string | null;
+  date_gifted: string | null;
+  price_paid: number | null;
 };
 
 export async function listGiftIdeasByFriendId(friendId: string): Promise<GiftIdea[]> {
@@ -33,6 +36,9 @@ export async function createGiftIdea(input: {
   price_range?: string;
   notes?: string;
   status?: string;
+  date_purchased?: string;
+  date_gifted?: string;
+  price_paid?: number | null;
 }) {
   const { data, error } = await supabase
     .from("gift_ideas")
@@ -44,6 +50,9 @@ export async function createGiftIdea(input: {
         price_range: input.price_range || null,
         notes: input.notes || null,
         status: input.status || "idea",
+        date_purchased: input.date_purchased || null,
+        date_gifted: input.date_gifted || null,
+        price_paid: input.price_paid ?? null,
       },
     ])
     .select()
@@ -57,21 +66,60 @@ export async function createGiftIdea(input: {
   return data;
 }
 
-export async function searchGiftIdeas(query: string): Promise<GiftIdea[]> {
-    const trimmed = query.trim();
-  
-    if (!trimmed) return [];
-  
-    const { data, error } = await supabase
-      .from("gift_ideas")
-      .select("*")
-      .or(`idea_title.ilike.%${trimmed}%,price_range.ilike.%${trimmed}%,notes.ilike.%${trimmed}%,status.ilike.%${trimmed}%`)
-      .order("created_at", { ascending: false });
-  
-    if (error) {
-      console.error("Error searching gift ideas:", error);
-      throw error;
-    }
-  
-    return data ?? [];
+export async function updateGiftIdea(
+  id: string,
+  input: {
+    idea_title?: string;
+    link?: string;
+    price_range?: string;
+    notes?: string;
+    status?: string;
+    date_purchased?: string | null;
+    date_gifted?: string | null;
+    price_paid?: number | null;
   }
+) {
+  const { data, error } = await supabase
+    .from("gift_ideas")
+    .update({
+      idea_title: input.idea_title,
+      link: input.link ?? null,
+      price_range: input.price_range ?? null,
+      notes: input.notes ?? null,
+      status: input.status,
+      date_purchased: input.date_purchased ?? null,
+      date_gifted: input.date_gifted ?? null,
+      price_paid: input.price_paid ?? null,
+    })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error updating gift idea:", error);
+    throw error;
+  }
+
+  return data;
+}
+
+export async function searchGiftIdeas(query: string): Promise<GiftIdea[]> {
+  const trimmed = query.trim();
+
+  if (!trimmed) return [];
+
+  const { data, error } = await supabase
+    .from("gift_ideas")
+    .select("*")
+    .or(
+      `idea_title.ilike.%${trimmed}%,price_range.ilike.%${trimmed}%,notes.ilike.%${trimmed}%,status.ilike.%${trimmed}%`
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error searching gift ideas:", error);
+    throw error;
+  }
+
+  return data ?? [];
+}

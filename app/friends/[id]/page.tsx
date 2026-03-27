@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getFriendById, updateFriend, Friend } from "../../../lib/friends";
 import { listGiftsByFriendId, Gift } from "../../../lib/gifts";
-import { createGiftIdea, listGiftIdeasByFriendId, GiftIdea } from "../../../lib/giftIdeas";
-
+import { createGiftIdea, listGiftIdeasByFriendId, GiftIdea, updateGiftIdea } from "../../../lib/giftIdeas";
 type PageProps = {
   params: Promise<{ id: string }>;
 };
@@ -30,6 +29,10 @@ export default function FriendDetailPage({ params }: PageProps) {
   const [ideaLink, setIdeaLink] = useState("");
   const [priceRange, setPriceRange] = useState("");
   const [ideaNotes, setIdeaNotes] = useState("");
+  const [datePurchased, setDatePurchased] = useState("");
+  const [dateGifted, setDateGifted] = useState("");
+  const [pricePaid, setPricePaid] = useState("");
+
 
   useEffect(() => {
     async function resolveParamsAndLoad() {
@@ -108,37 +111,66 @@ export default function FriendDetailPage({ params }: PageProps) {
 
   async function handleIdeaSubmit(e: React.FormEvent) {
     e.preventDefault();
-
+  
     if (!friendId) return;
     if (!ideaTitle.trim()) {
       setError("Gift idea title is required.");
       return;
     }
-
+  
     try {
       setSavingIdea(true);
       setError(null);
-
+  
       await createGiftIdea({
         friend_id: friendId,
         idea_title: ideaTitle.trim(),
         link: ideaLink.trim(),
         price_range: priceRange.trim(),
         notes: ideaNotes.trim(),
+        date_purchased: datePurchased || undefined,
+        date_gifted: dateGifted || undefined,
+        price_paid: pricePaid ? Number(pricePaid) : null,
       });
-
+  
       const refreshedIdeas = await listGiftIdeasByFriendId(friendId);
       setGiftIdeas(refreshedIdeas);
-
+  
       setIdeaTitle("");
       setIdeaLink("");
       setPriceRange("");
       setIdeaNotes("");
+      setDatePurchased("");
+      setDateGifted("");
+      setPricePaid("");
     } catch (err) {
       console.error(err);
       setError("Failed to add gift idea.");
     } finally {
       setSavingIdea(false);
+    }
+  }
+
+  async function handleGiftIdeaFieldUpdate(
+    ideaId: string,
+    updates: {
+      status?: string;
+      date_purchased?: string | null;
+      date_gifted?: string | null;
+      price_paid?: number | null;
+    }
+  ) {
+    try {
+      setError(null);
+
+      await updateGiftIdea(ideaId, updates);
+
+      if (!friendId) return;
+      const refreshedIdeas = await listGiftIdeasByFriendId(friendId);
+      setGiftIdeas(refreshedIdeas);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to update gift idea.");
     }
   }
 
@@ -249,6 +281,29 @@ export default function FriendDetailPage({ params }: PageProps) {
               onChange={(e) => setPriceRange(e.target.value)}
             />
 
+            <input
+            type="date"
+            className="rounded-lg border p-3"
+            value={datePurchased}
+            onChange={(e) => setDatePurchased(e.target.value)}
+            />
+
+            <input
+            type="date"
+            className="rounded-lg border p-3"
+            value={dateGifted}
+            onChange={(e) => setDateGifted(e.target.value)}
+            />
+
+            <input
+            type="number"
+            step="0.01"
+            className="rounded-lg border p-3"
+            placeholder="Price paid"
+            value={pricePaid}
+            onChange={(e) => setPricePaid(e.target.value)}
+            />
+
             <textarea
               className="rounded-lg border p-3"
               placeholder="Notes"
@@ -312,39 +367,115 @@ export default function FriendDetailPage({ params }: PageProps) {
           <p className="text-gray-600">No gift ideas saved yet.</p>
         ) : (
           <div className="grid gap-4">
-            {giftIdeas.map((idea) => (
-              <div key={idea.id} className="rounded-xl border p-4">
-                <h3 className="text-lg font-semibold">{idea.idea_title}</h3>
-                <div className="mt-2 space-y-1 text-sm text-gray-700">
-                  {idea.price_range && (
-                    <p>
-                      <span className="font-medium">Price range:</span> {idea.price_range}
-                    </p>
-                  )}
-                  {idea.link && (
-                    <p>
-                      <span className="font-medium">Link:</span>{" "}
-                      <a
-                        href={idea.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 underline"
-                      >
-                        Open link
-                      </a>
-                    </p>
-                  )}
-                  {idea.notes && (
-                    <p>
-                      <span className="font-medium">Notes:</span> {idea.notes}
-                    </p>
-                  )}
-                  <p>
-                    <span className="font-medium">Status:</span> {idea.status}
-                  </p>
-                </div>
-              </div>
-            ))}
+            {giftIdeas.length === 0 ? (
+  <p className="text-gray-600">No gift ideas saved yet.</p>
+) : (
+  <div className="grid gap-4">
+    {giftIdeas.map((idea) => (
+      <div key={idea.id} className="rounded-xl border p-4">
+        <h3 className="text-lg font-semibold">{idea.idea_title}</h3>
+
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium">Status</label>
+            <select
+              className="w-full rounded-lg border p-2"
+              value={idea.status}
+              onChange={(e) => {
+                const newStatus = e.target.value;
+
+                handleGiftIdeaFieldUpdate(idea.id, {
+                  status: newStatus,
+                  date_purchased:
+                    newStatus === "purchased" && !idea.date_purchased
+                      ? new Date().toISOString().slice(0, 10)
+                      : idea.date_purchased,
+                  date_gifted:
+                    newStatus === "gifted" && !idea.date_gifted
+                      ? new Date().toISOString().slice(0, 10)
+                      : idea.date_gifted,
+                });
+              }}
+            >
+              <option value="idea">Idea</option>
+              <option value="purchased">Purchased</option>
+              <option value="gifted">Gifted</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">Price paid</label>
+            <input
+              type="number"
+              step="0.01"
+              className="w-full rounded-lg border p-2"
+              value={idea.price_paid ?? ""}
+              onChange={(e) =>
+                handleGiftIdeaFieldUpdate(idea.id, {
+                  price_paid: e.target.value ? Number(e.target.value) : null,
+                })
+              }
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">Date purchased</label>
+            <input
+              type="date"
+              className="w-full rounded-lg border p-2"
+              value={idea.date_purchased ?? ""}
+              onChange={(e) =>
+                handleGiftIdeaFieldUpdate(idea.id, {
+                  date_purchased: e.target.value || null,
+                })
+              }
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">Date gifted</label>
+            <input
+              type="date"
+              className="w-full rounded-lg border p-2"
+              value={idea.date_gifted ?? ""}
+              onChange={(e) =>
+                handleGiftIdeaFieldUpdate(idea.id, {
+                  date_gifted: e.target.value || null,
+                })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="mt-3 space-y-1 text-sm text-gray-700">
+          {idea.price_range && (
+            <p>
+              <span className="font-medium">Price range:</span> {idea.price_range}
+            </p>
+          )}
+          {idea.link && (
+            <p>
+              <span className="font-medium">Link:</span>{" "}
+              <a
+                href={idea.link}
+                target="_blank"
+                rel="noreferrer"
+                className="text-blue-600 underline"
+              >
+                Open link
+              </a>
+            </p>
+          )}
+          {idea.notes && (
+            <p>
+              <span className="font-medium">Notes:</span> {idea.notes}
+            </p>
+          )}
+        </div>
+      </div>
+    ))}
+  </div>
+)}
           </div>
         )}
       </section>
