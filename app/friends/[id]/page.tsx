@@ -32,7 +32,16 @@ export default function FriendDetailPage({ params }: PageProps) {
   const [datePurchased, setDatePurchased] = useState("");
   const [dateGifted, setDateGifted] = useState("");
   const [pricePaid, setPricePaid] = useState("");
+  const [aiSummary, setAiSummary] = useState<{
+    summary: string;
+    giftStrategy: string[];
+    avoid: string[];
+  } | null>(null);
+  
+  const [generatingSummary, setGeneratingSummary] = useState(false);
 
+
+  
 
   useEffect(() => {
     async function resolveParamsAndLoad() {
@@ -174,6 +183,40 @@ export default function FriendDetailPage({ params }: PageProps) {
     }
   }
 
+  async function handleGenerateSummary() {
+    if (!friend) return;
+  
+    try {
+      setGeneratingSummary(true);
+      setError(null);
+  
+      const res = await fetch("/api/ai/friend-summary", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          friend,
+          gifts,
+          giftIdeas,
+        }),
+      });
+  
+      const data = await res.json();
+  
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate summary.");
+      }
+  
+      setAiSummary(data);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to generate AI summary.");
+    } finally {
+      setGeneratingSummary(false);
+    }
+  }
+  
   if (loading) {
     return (
       <main className="mx-auto max-w-5xl p-6">
@@ -201,6 +244,53 @@ export default function FriendDetailPage({ params }: PageProps) {
             ← Back to Friends
           </Link>
           <h1 className="mt-2 text-3xl font-bold">{friend.name}</h1>
+
+                <section className="mb-6 rounded-2xl border p-4 shadow-sm">
+        <div className="flex items-center justify-between gap-3">
+            <div>
+            <h2 className="text-xl font-semibold">AI Summary</h2>
+            <p className="text-sm text-gray-600">
+                Generate a quick taste profile and gift strategy.
+            </p>
+            </div>
+
+            <button
+            type="button"
+            onClick={handleGenerateSummary}
+            disabled={generatingSummary}
+            className="rounded-lg bg-black px-4 py-3 text-white disabled:opacity-50"
+            >
+            {generatingSummary ? "Generating..." : "Generate AI Summary"}
+            </button>
+        </div>
+
+        {aiSummary && (
+            <div className="mt-4 space-y-4">
+            <div>
+                <h3 className="font-medium">Summary</h3>
+                <p className="mt-1 text-sm text-gray-700">{aiSummary.summary}</p>
+            </div>
+
+            <div>
+                <h3 className="font-medium">Gift Strategy</h3>
+                <ul className="mt-1 list-disc pl-5 text-sm text-gray-700">
+                {aiSummary.giftStrategy.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                ))}
+                </ul>
+            </div>
+
+            <div>
+                <h3 className="font-medium">Avoid</h3>
+                <ul className="mt-1 list-disc pl-5 text-sm text-gray-700">
+                {aiSummary.avoid.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                ))}
+                </ul>
+            </div>
+            </div>
+        )}
+        </section>
         </div>
       </div>
 
