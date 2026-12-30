@@ -69,11 +69,21 @@ cd gift-tracker
 npm install
 ```
 
+### Demo mode (default)
+
+The app runs on made-up data by default, with no database or setup. Each visitor's
+changes are saved only in their own browser. Skip to step 5 to run it.
+
+To use your own Supabase database instead, set `NEXT_PUBLIC_DEMO_MODE=false` and
+follow steps 3 and 4. The app has no sign-in, so don't deploy it publicly that way
+with real data.
+
 ### 3. Set up environment variables
 
 Create a `.env.local` file:
 
 ```env
+NEXT_PUBLIC_DEMO_MODE=false
 NEXT_PUBLIC_SUPABASE_URL=your_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key
 ```

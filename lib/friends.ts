@@ -1,4 +1,6 @@
 import { supabase } from "./supabaseClient";
+import { isDemoMode } from "./demoMode";
+import { demoFriends } from "./demoStore";
 
 export type Friend = {
   id: string;
@@ -11,6 +13,8 @@ export type Friend = {
 };
 
 export async function listFriends(): Promise<Friend[]> {
+  if (isDemoMode) return demoFriends.list();
+
   const { data, error } = await supabase
     .from("friends")
     .select("*")
@@ -31,6 +35,16 @@ export async function createFriend(input: {
   likes?: string;
   dislikes?: string;
 }) {
+  if (isDemoMode) {
+    return demoFriends.create({
+      name: input.name,
+      relationship: input.relationship || null,
+      notes: input.notes || null,
+      likes: input.likes || null,
+      dislikes: input.dislikes || null,
+    });
+  }
+
   const { data, error } = await supabase
     .from("friends")
     .insert([
@@ -54,6 +68,8 @@ export async function createFriend(input: {
 }
 
 export async function getFriendById(id: string): Promise<Friend | null> {
+    if (isDemoMode) return demoFriends.get(id);
+
     const { data, error } = await supabase
       .from("friends")
       .select("*")
@@ -78,6 +94,8 @@ export async function getFriendById(id: string): Promise<Friend | null> {
       dislikes?: string;
     }
   ) {
+    if (isDemoMode) return demoFriends.update(id, input);
+
     const { data, error } = await supabase
       .from("friends")
       .update({
@@ -104,6 +122,12 @@ export async function getFriendById(id: string): Promise<Friend | null> {
   
     if (!normalized) return [];
   
+    if (isDemoMode) {
+      return demoFriends
+        .list()
+        .filter((friend) => friend.name.trim().toLowerCase() === normalized);
+    }
+
     const { data, error } = await supabase
       .from("friends")
       .select("*");
@@ -124,6 +148,8 @@ export async function getFriendById(id: string): Promise<Friend | null> {
   
     if (!trimmed) return [];
   
+    if (isDemoMode) return demoFriends.search(trimmed);
+
     const { data, error } = await supabase
       .from("friends")
       .select("*")

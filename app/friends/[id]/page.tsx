@@ -5,6 +5,9 @@ import { useEffect, useState } from "react";
 import { getFriendById, updateFriend, Friend } from "../../../lib/friends";
 import { listGiftsByFriendId, Gift } from "../../../lib/gifts";
 import { createGiftIdea, listGiftIdeasByFriendId, GiftIdea, updateGiftIdea } from "../../../lib/giftIdeas";
+import { isDemoMode } from "../../../lib/demoMode";
+import { demoSummary } from "../../../lib/demoStore";
+
 type PageProps = {
   params: Promise<{ id: string }>;
 };
@@ -185,6 +188,11 @@ export default function FriendDetailPage({ params }: PageProps) {
 
   async function handleGenerateSummary() {
     if (!friend) return;
+
+    if (isDemoMode) {
+      setAiSummary(demoSummary(friend, giftIdeas));
+      return;
+    }
   
     try {
       setGeneratingSummary(true);
@@ -250,7 +258,9 @@ export default function FriendDetailPage({ params }: PageProps) {
             <div>
             <h2 className="text-xl font-semibold">AI Summary</h2>
             <p className="text-sm text-gray-600">
-                Generate a quick taste profile and gift strategy.
+                {isDemoMode
+                  ? "Sample output built from the profile. The full app uses a local AI model."
+                  : "Generate a quick taste profile and gift strategy."}
             </p>
             </div>
 

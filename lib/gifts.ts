@@ -1,4 +1,6 @@
 import { supabase } from "./supabaseClient";
+import { isDemoMode } from "./demoMode";
+import { demoGifts } from "./demoStore";
 
 export type Gift = {
   id: string;
@@ -16,6 +18,8 @@ export type Gift = {
 };
 
 export async function listGifts(): Promise<Gift[]> {
+  if (isDemoMode) return demoGifts.list();
+
   const { data, error } = await supabase
     .from("gifts")
     .select(`
@@ -44,6 +48,17 @@ export async function createGift(input: {
   notes?: string;
   from_friend_id?: string;
 }) {
+  if (isDemoMode) {
+    return demoGifts.create({
+      gift_name: input.gift_name,
+      category: input.category || null,
+      occasion: input.occasion || null,
+      date_received: input.date_received || null,
+      notes: input.notes || null,
+      from_friend_id: input.from_friend_id || null,
+    });
+  }
+
   const { data, error } = await supabase
     .from("gifts")
     .insert([
@@ -68,6 +83,8 @@ export async function createGift(input: {
 }
 
 export async function listGiftsByFriendId(friendId: string): Promise<Gift[]> {
+    if (isDemoMode) return demoGifts.listByFriend(friendId);
+
     const { data, error } = await supabase
       .from("gifts")
       .select(`
@@ -94,6 +111,8 @@ export async function listGiftsByFriendId(friendId: string): Promise<Gift[]> {
   
     if (!trimmed) return [];
   
+    if (isDemoMode) return demoGifts.search(trimmed);
+
     const { data, error } = await supabase
       .from("gifts")
       .select(`
